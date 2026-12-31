@@ -57,8 +57,11 @@ void AudioCallback(AudioHandle::InputBuffer in, AudioHandle::OutputBuffer out, s
 
 	patch.note = 60.f + pitch * 12.f;
 	patch.harmonics = hw.GetAdcValue(CV_2);
-	patch.timbre = hw.GetAdcValue(CV_3);
-	patch.morph = hw.GetAdcValue(CV_4);
+	// CV_7 and CV_8 are added to the knobs here. Going through Plaits' own
+	// timbre_patched input would switch off the chiptune engine's envelope.
+	// Voice limits the sums to 0..1.
+	patch.timbre = hw.GetAdcValue(CV_3) + hw.GetAdcValue(CV_7);
+	patch.morph = hw.GetAdcValue(CV_4) + hw.GetAdcValue(CV_8);
 	patch.lpg_colour = 0.5f;
 	patch.decay = 0.5f;
 	patch.frequency_modulation_amount = 0.f;
@@ -67,10 +70,7 @@ void AudioCallback(AudioHandle::InputBuffer in, AudioHandle::OutputBuffer out, s
 
 	modulations.note = hw.GetAdcValue(CV_5) * 60.f;
 
-	// todo: work out how modulations.timbre_patched etc can work
 	modulations.harmonics = hw.GetAdcValue(CV_6);
-	modulations.timbre = hw.GetAdcValue(CV_7);
-	modulations.morph = hw.GetAdcValue(CV_8);
 
 	if (panel.trig) {
 		modulations.trigger = 5.f * trig_in;
