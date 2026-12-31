@@ -8,7 +8,7 @@ Emilie Gillet, port by Ewan Hemingway, presets and trigger outputs by longcutter
 
 ## Description
 
-Work in progress port of Mutable Instruments Plaits to Patch.init(). 
+Port of Mutable Instruments Plaits to Patch.init(). 
 
 Clone with `git clone --recurse-submodules`, or initialize an existing checkout
 with `git submodule update --init --recursive`. Then build the tracked
