@@ -71,6 +71,9 @@ the Daisy bootloader grace period.
 | Gate In 1 | B10 | Trigger LPG  | If toggle is active, trigger LPG |
 | Gate In 2 | B9 | Advance model  | Advance the plait engine model |
 | CV_5 | C6 | 1V/Octave Input | Musical pitch tracking input |
+| CV_6 | C7 | Harmonics CV | Added to the CV_2 knob; 5 V covers the whole knob |
+| CV_7 | C8 | Timbre CV | Added to the CV_3 knob; 5 V covers the whole knob |
+| CV_8 | C9 | Morph CV | Added to the CV_4 knob; 5 V covers the whole knob |
 | Audio Out Left | B2 | Main out | ... |
 | Audio Out Right | C1 | Aux out | ... |
 
@@ -95,6 +98,7 @@ g++ -std=c++17 test_panel.cpp -o /tmp/test_panel && /tmp/test_panel
 - x2 and x3 use the time between the last two triggers, so they start on the
   second trigger, and are only even when the triggers are
 - CV_1 covers four octaves, C2 to C6, instead of eight
+- CV_7 and CV_8 now move timbre and morph. In the original they do nothing
 
 ## Synthesis models
 
