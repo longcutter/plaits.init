@@ -1,8 +1,10 @@
-# Plaits
+# plaits.init
+
+Plaits for the Electrosmith patch.init(), with two presets and trigger outputs.
 
 ## Author
 
-Emilie Gillet, port by Ewan Hemingway
+Emilie Gillet, port by Ewan Hemingway, presets and trigger outputs by longcutter
 
 ## Description
 
@@ -72,6 +74,28 @@ the Daisy bootloader grace period.
 | Audio Out Left | B2 | Main out | ... |
 | Audio Out Right | C1 | Aux out | ... |
 
+## Presets (modified version, 2026-12-31)
+
+This copy is modified from hemmer/PlaitsPatchInit commit 11b97ab. Changes are in
+`Plaits.cpp` and the new `panel.h` and `trigger_outs.h`; `test_panel.cpp` tests both on a computer:
+
+```sh
+g++ -std=c++17 test_panel.cpp -o /tmp/test_panel && /tmp/test_panel
+```
+
+- Tap B7: next sound (acts on release)
+- Hold B7, flip B8, release: load preset UP or DOWN
+- Hold B7 for 4 s until the LED blinks, flip B8, release: save to UP or DOWN
+- Flip B8 alone: switch between TRIG and DRONE. At power-on, up is TRIG
+- A preset holds the sound and TRIG/DRONE, not the knobs
+- LED: short flash = loaded, long = saved, three quick blinks = empty preset
+- The last sound picked with B7 or a preset returns at power-on
+- The LED also blinks with TRIG in (Gate In 1), in both TRIG and DRONE
+- CV_OUT_1 is TRIG OUT, a copy of TRIG in. Gate Out 1 is x2, Gate Out 2 is x3
+- x2 and x3 use the time between the last two triggers, so they start on the
+  second trigger, and are only even when the triggers are
+- CV_1 covers four octaves, C2 to C6, instead of eight
+
 ## Synthesis models
 
 The firmware includes all 24 models from the final Plaits v1.2 firmware. B7
@@ -115,7 +139,7 @@ for the controls and outputs of the eight additional models.
 
 ### License
 
-This program is free software: you can redistribute it and/or modify it under the terms of the [GNU General Public License](https://www.gnu.org/licenses/gpl-3.0.en.html) as published by the [Free Software Foundation](https://www.fsf.org/), either version 3 of the License, or (at your option) any later version.
+This program is free software: you can redistribute it and/or modify it under the terms of the [GNU General Public License](https://www.gnu.org/licenses/gpl-3.0.en.html) as published by the [Free Software Foundation](https://www.fsf.org/), either version 3 of the License, or (at your option) any later version. The full text is in [LICENSE](LICENSE).
 
 **Dependencies** included in the `eurorack` submodule (by Emilie Gillet) are licensed as follows
 

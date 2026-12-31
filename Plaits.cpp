@@ -1,5 +1,8 @@
 #include "daisy_patch_sm.h"
 #include "plaits/dsp/voice.h"
+#include "util/PersistentStorage.h"
+#include "panel.h"
+#include "trigger_outs.h"
 
 using namespace daisy;
 using namespace patch_sm;
@@ -18,18 +21,39 @@ plaits::Voice::Frame outputPlaits[kBlockSize];
 Switch button;
 Switch toggle;
 
-void AudioCallback(AudioHandle::InputBuffer in, AudioHandle::OutputBuffer out, size_t size) {
+Panel panel;
+TriggerOuts trigger_outs;
+PersistentStorage<Settings> storage(hw.qspi);
 
-	button.Debounce();
-	toggle.Debounce();
+// Its own 64K sector near the top of the 8 MB flash, clear of the program
+// (0x040000) and of the settings used by Eight4aWish's Joy and Wish.
+constexpr uint32_t kSettingsOffset = 0x7F0000;
+constexpr float kLedVolts = 4.f;
+constexpr float kGateVolts = 5.f;
+
+// B8 reads low (Switch's default "pressed") with the toggle up.
+bool ButtonDown() { return button.RawState(); }
+bool ToggleUp() { return toggle.RawState(); }
+
+void AudioCallback(AudioHandle::InputBuffer in, AudioHandle::OutputBuffer out, size_t size) {
 
 	hw.ProcessAllControls();
 
-	if (button.RisingEdge() || hw.gate_in_2.Trig()) {
-		patch.engine = (patch.engine + 1) % voice.GetNumEngines();
-	}
+	const uint32_t now = System::GetNow();
+	panel.Process(ButtonDown(), ToggleUp(), now);
+	// Not remembered at power-off: a clock here would wear out the flash.
+	if (hw.gate_in_2.Trig()) panel.NextEngine();
+	patch.engine = panel.engine;
 
-	float pitch = hw.GetAdcValue(CV_1) * 8.f - 4.f;
+	const bool trig_in = hw.gate_in_1.State();
+	trigger_outs.Process(trig_in);
+	hw.WriteCvOut(CV_OUT_1, trigger_outs.copy ? kGateVolts : 0.f);
+	hw.gate_out_1.Write(trigger_outs.x2);
+	hw.gate_out_2.Write(trigger_outs.x3);
+	hw.WriteCvOut(CV_OUT_2, panel.Led(now, trigger_outs.led) ? kLedVolts : 0.f);
+
+	// Four octaves, C2 to C6, with C4 at noon.
+	float pitch = hw.GetAdcValue(CV_1) * 4.f - 2.f;
 
 	patch.note = 60.f + pitch * 12.f;
 	patch.harmonics = hw.GetAdcValue(CV_2);
@@ -48,8 +72,8 @@ void AudioCallback(AudioHandle::InputBuffer in, AudioHandle::OutputBuffer out, s
 	modulations.timbre = hw.GetAdcValue(CV_7);
 	modulations.morph = hw.GetAdcValue(CV_8);
 
-	if (toggle.Pressed()) {
-		modulations.trigger = 5.f * hw.gate_in_1.State();
+	if (panel.trig) {
+		modulations.trigger = 5.f * trig_in;
 		modulations.trigger_patched = true;
 	}
 	else {
@@ -73,13 +97,29 @@ int main(void) {
 	button.Init(hw.B7);
 	toggle.Init(hw.B8);
 
-	patch.engine = 0;
 	modulations.engine = 0;
 
 	stmlib::BufferAllocator allocator(shared_buffer, sizeof(shared_buffer));
 	voice.Init(&allocator);
 
+	storage.Init(Settings{kMagic, {}, 0}, kSettingsOffset);
+	System::Delay(20); // let the switch inputs settle
+	panel.Init(storage.GetSettings(), voice.GetNumEngines(), ButtonDown(), ToggleUp());
+	patch.engine = panel.engine;
+
 	hw.StartAudio(AudioCallback);
 
-	while (1) {	}
+	while (1) {
+		// Flash writes are slow, so they happen here and not in the audio callback.
+		__disable_irq();
+		const bool save = panel.save_request;
+		const Settings copy = panel.settings;
+		panel.save_request = false;
+		__enable_irq();
+		if (save) {
+			storage.GetSettings() = copy;
+			storage.Save();
+		}
+		System::Delay(5);
+	}
 }
